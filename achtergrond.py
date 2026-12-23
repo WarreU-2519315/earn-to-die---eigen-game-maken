@@ -1,12 +1,10 @@
 import tkinter as tk
-import random
 
-BREEDTE = 800
-HOOGTE = 600
+venster = tk.Tk()
+venster.attributes("-fullscreen", True)
+venster.bind("<Escape>", lambda e: venster.destroy())
 
-class Achtergrond:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("Earn to Die - Achtergrond Test")
-        self.root.resizable(False, False)
+canvas = tk.Canvas(venster, bg="#C67D42", highlightthickness=0)
+canvas.pack(fill="both", expand=True)
 
+venster.mainloop()
