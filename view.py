@@ -1,3 +1,4 @@
+import math
 import mechanics
 import tkinter as tk
 
@@ -5,26 +6,27 @@ venster = tk.Tk()
 venster.attributes("-fullscreen", True)  # Zet het spel op volledig scherm
 venster.bind(
     "<Escape>", lambda e: venster.destroy()
-)  # Sluit spel af met Escape
+)  # Sluit het spel af met Escape
 
-h = venster.winfo_screenheight()  # Hoogte scherm
-b = venster.winfo_screenwidth()  # Breedte scherm
+h = venster.winfo_screenheight()  # Hoogte van scherm
+b = venster.winfo_screenwidth()  # Breedte van scherm
 canvas = tk.Canvas(
     venster, bg="#C67D42", highlightthickness=0
-)  #  bruine tekenveld
+)  # Maakt het bruine achtergrond
 canvas.pack(fill="both", expand=True)
+
 
 canvas.create_rectangle(
     0, h - 80, b, h, fill="#5C3A21", outline=""
-)  #  donkerbruine weg
+)  # Tekent de donkerbruine weg
 strepen = [
     canvas.create_rectangle(
         x, h - 45, x + 80, h - 35, fill="white", outline="", tags="wereld"
     )
     for x in range(0, b + 200, 200)
-]  # elke 200 pixels een witte wegstreep met tag 'wereld'
+]  # Maakt elke 200 pixels een witte wegstreep met tag 'wereld'
 
-#auto
+
 auto_x = 150  # Startpositie van links
 auto_y = h - 80  # Hoogte op de weg
 
@@ -66,7 +68,7 @@ for x1, y1, x2, y2, x3, y3, x4, y4, kleur in ramen:
       fill=kleur,
       outline="",
       tags="auto",
-  )  #alle ramen
+  )  # elk raam
 
 ovalen = [
     (45, -40, 70, -25, "#8B4513"),
@@ -103,30 +105,66 @@ for x1, y1, x2, y2, kleur in blokken:
       tags="auto",
   )  # koplamp en bumpers
 
-# MOTOR AAN/UIT ZETTEN MET 'D'
-engine_tekst = canvas.create_text(
-    150, 80, text="", fill="white", font=("Arial", 24, "bold")
-)  # Leeg tekstvak linksboven
+# snelheidsmeter
+meter_x = 140  # Middelpunt van de meter
+meter_y = 130
+straal = 85
 
+canvas.create_oval(
+    meter_x - straal,
+    meter_y - straal,
+    meter_x + straal,
+    meter_y + straal,
+    fill="#262422",
+    outline="#555555",
+    width=6,
+)  # Donkere wijzerplaat
+
+for stap in range(0, 125, 10):  # Tekent streepjes van 0 tot 120
+  hoek = math.radians(-210 + (stap / 120) * 240)
+  x1 = meter_x + (straal - 8) * math.cos(hoek)
+  y1 = meter_y + (straal - 8) * math.sin(hoek)
+  x2 = meter_x + (straal - 16) * math.cos(hoek)
+  y2 = meter_y + (straal - 16) * math.sin(hoek)
+  canvas.create_line(x1, y1, x2, y2, fill="white", width=2)
+
+  if stap % 20 == 0:  # Zet getallen bij 0, 20, 40, 60, 80, 100, 120
+    tx = meter_x + (straal - 30) * math.cos(hoek)
+    ty = meter_y + (straal - 30) * math.sin(hoek)
+    canvas.create_text(
+        tx, ty, text=str(stap), fill="white", font=("Arial", 10, "bold")
+    )
+
+wijzer = canvas.create_line(
+    meter_x, meter_y, meter_x, meter_y, fill="red", width=4
+)  # De rode naald
+canvas.create_oval(
+    meter_x - 10,
+    meter_y - 10,
+    meter_x + 10,
+    meter_y + 10,
+    fill="#777777",
+    outline="#222222",
+    width=2,
+)  # Grijze middenkapje
+
+# 4. motor aan en uit zetten met 'D'
+engine_tekst = canvas.create_text(
+    140, 250, text="", fill="white", font=("Arial", 20, "bold")
+)  # Tekst onder de meter
 
 def schakel_motor(event):
-  mechanics.engine_on = (
-      not mechanics.engine_on
-  )  # Draait True om naar False (en andersom)
-  tekst = (
-      "ENGINE ON" if mechanics.engine_on else "ENGINE OFF"
-  )  #  juiste tekst kiezen
-  canvas.itemconfig(engine_tekst, text=tekst)  # nieuwe tekst op het scherm
-
+  mechanics.engine_on = not mechanics.engine_on  # Wissel tussen True en False
+  tekst = "ENGINE ON" if mechanics.engine_on else "ENGINE OFF"
+  canvas.itemconfig(engine_tekst, text=tekst)
 
 venster.bind("<d>", schakel_motor)  # Koppel de 'd'-toets aan de functie
 
-
-# GAME-LOOP (DRAAIT 60 KEER PER SECONDE)
+# game loop (60 Hz)
 def game_loop():
   global auto_x
-  verschil = mechanics.update_auto()  # Haal op hoeveel pixels de auto beweegt
-  auto_x += verschil  #  optellen bij de totaal afgelegde afstand
+  verschil = mechanics.update_auto()  # Haalt op hoeveel pixels de auto beweegt
+  auto_x += verschil  # Tel dat op bij de totaal afgelegde afstand
 
   if auto_x < 400:
     canvas.move(
@@ -141,11 +179,17 @@ def game_loop():
     ):  # Als een streep links helemaal uit beeld is:
       canvas.move(streep, b + 200, 0)  # Zet hem rechts weer terug in beeld
 
-  venster.after(16, game_loop)  # Herhaalt functie na 16 milliseconden
+  # Berekenen en verplaatsen van de rode wijzer
+  hoek = math.radians(-210 + (mechanics.snelheid / 120) * 240)
+  punt_x = meter_x + (straal - 35) * math.cos(hoek)
+  punt_y = meter_y + (straal - 35) * math.sin(hoek)
+  canvas.coords(wijzer, meter_x, meter_y, punt_x, punt_y)
 
+  venster.after(16, game_loop)  # Herhaal deze functie na 16 milliseconden
 
 game_loop()  # Start de game-loop op
 venster.mainloop()  # Houd het spelvenster open
+
 
 
 
