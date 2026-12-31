@@ -1,6 +1,7 @@
 import math
 import mechanics
 import tkinter as tk
+import random
 
 venster = tk.Tk()
 venster.attributes("-fullscreen", True)  # Zet het spel op volledig scherm
@@ -14,6 +15,39 @@ canvas = tk.Canvas(
     venster, bg="#C67D42", highlightthickness=0
 )  # Maakt het bruine achtergrond
 canvas.pack(fill="both", expand=True)
+
+
+bergen = []
+
+
+links_x1 = 100
+top_x1 = 400
+top_y1 = h - 500
+rechts_x1 = 600
+berg1 = canvas.create_polygon(links_x1, h - 80, top_x1, top_y1, rechts_x1, h - 80, fill="#A8602D", outline="#1E1E1E", tags="bergen")
+bergen.append(berg1)
+
+links_x2 = 500
+top_x2 = 800
+top_y2 = h - 600
+rechts_x2 = 900
+berg2 = canvas.create_polygon(links_x2, h - 80, top_x2, top_y2, rechts_x2, h - 80, fill="#A8602D", outline="#1E1E1E", tags="bergen")
+bergen.append(berg2)
+
+links_x3 = 700
+top_x3 = 1100
+top_y3 = h - 300
+rechts_x3 = 1500
+berg3 = canvas.create_polygon(links_x3, h - 80, top_x3, top_y3, rechts_x3, h - 80, fill="#A8602D", outline="#1E1E1E", tags="bergen")
+bergen.append(berg3)
+
+links_x4 =1400
+top_x4 = 1500
+top_y4 = h - 450
+rechts_x4 = 1700
+berg4 = canvas.create_polygon(links_x4, h - 80, top_x4, top_y4, rechts_x4, h - 80, fill="#A8602D", outline="#1E1E1E", tags="bergen")
+bergen.append(berg4)
+#bergen
 
 
 canvas.create_rectangle(
@@ -171,13 +205,32 @@ def game_loop():
         "auto", verschil, 0
     )  # Tot 400 pixels rijdt de auto zelf naar rechts
   else:
-    canvas.move("wereld", -verschil, 0)  # Daarna schuift de wereld naar links
+    canvas.move("wereld", -verschil, 0) # Daarna schuift de wereld naar links
+    canvas.move("bergen", -verschil * 0.3, 0)
 
   for streep in strepen:
     if (
         canvas.coords(streep)[2] < 0
     ):  # Als een streep links helemaal uit beeld is:
       canvas.move(streep, b + 200, 0)  # Zet hem rechts weer terug in beeld
+  for berg in bergen:
+    # Controleer of de rechtervoet (index 4) van de berg links uit beeld is
+    if canvas.coords(berg)[4] < 0: #[4] achter canvas.coords(berg): omdat een driehoek 3 hoekpunten heeft — links [0, 1], top [2, 3], rechts [4, 5] — kijkt [4] precies of de rechtervoet van de berg voorbij de linkerrand 0 is geschoven
+      breedte = random.randint(300, 700)  # Kiest een nieuwe breedte (300-700 px)
+      hoogte = random.randint(150, 450)  # Kiest een nieuwe hoogte (150-450 px)
+
+      links_x = b  # Start precies aan de rechterrand van het scherm
+      rechts_x = links_x + breedte  # Rechtervoet van de berg
+      top_x = links_x + random.randint(
+          100, breedte - 100
+      )  # Top op een willekeurige plek
+      top_y = (h - 80) - hoogte  # Hoogte van de top boven de weg
+
+      # Verplaats en vervorm de berg in één keer met zijn nieuwe 3 hoekpunten
+      canvas.coords(berg, links_x, h - 80, top_x, top_y, rechts_x, h - 80)
+
+
+  # Als een berg helemaal uit beeld is gaat die hem terug zetten in beeld
 
   # Berekenen en verplaatsen van de rode wijzer
   hoek = math.radians(-210 + (mechanics.snelheid / 120) * 240)
@@ -185,7 +238,7 @@ def game_loop():
   punt_y = meter_y + (straal - 35) * math.sin(hoek)
   canvas.coords(wijzer, meter_x, meter_y, punt_x, punt_y)
 
-  venster.after(16, game_loop)  # Herhaal deze functie na 16 milliseconden
+  venster.after(10, game_loop)  # Herhaal deze functie na 16 milliseconden
 
 game_loop()  # Start de game-loop op
 venster.mainloop()  # Houd het spelvenster open
